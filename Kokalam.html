@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ko‘kalam</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#E4EBE1;color:#11261B;font:500 16px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:430px;min-height:100vh;margin:auto;padding:22px 20px 112px;background:#F4F8F2}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:20px 0 10px}svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:16px}.back{width:48px!important;height:48px;margin:0!important;padding:0!important;background:#fff!important;color:#11261B!important;display:flex;align-items:center;justify-content:center}
+.card{background:#fff;border-radius:22px;padding:16px;margin:10px 0;white-space:pre-line;overflow-wrap:anywhere}
+button,.btn{display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:20px;background:#14532D;color:#fff;font:800 15px Manrope,system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+:focus-visible{outline:3px solid #1D72D8;outline-offset:2px}
+input,select{width:100%;margin:6px 0;padding:14px;border:2px solid #D3DDD0;border-radius:18px;font:inherit;background:#fff;color:inherit}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.head small{color:#4A5D51}
+.coin{width:auto;margin:0;background:#FFE29A;color:#11261B;white-space:nowrap}
+.hero{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:20px;border-radius:28px;margin:16px 0}
+.hero small{color:#D5EBD9;display:block}.hero b{font-size:22px;display:block;margin:4px 0}.hero .emo,.tree{font-size:72px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{margin:0;color:#11261B;text-align:left;display:flex;flex-direction:column;gap:12px}
+.tree{font-size:130px;text-align:center;background:linear-gradient(#CDEBFA 68%,#4E9E55 68%);border-radius:28px;padding:20px 0;line-height:1.3}
+progress{width:100%;height:16px;accent-color:#2F8F46}
+.balance{background:#C8EE6A;font-weight:800;font-size:28px}
+img{max-width:100%;border-radius:18px;display:block;margin:8px 0}label{display:block;font-weight:800;margin-top:10px}
+nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:406px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:8px 4px;border-radius:30px;background:#fff;box-shadow:0 8px 24px #11261b2e}
+nav button{margin:0;padding:6px 0;background:none;color:#4A5D51;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button[aria-current]{background:#E3F5C4;color:#14532D}nav button.scan{width:60px;height:60px;border-radius:30px;background:#14532D;color:#C8EE6A;justify-self:center;justify-content:center}
+#msg{position:fixed;bottom:100px;left:16px;right:16px;max-width:398px;margin:auto;background:#0C2616;color:#fff;border-radius:16px;padding:12px;text-align:center;z-index:2}#msg:empty{display:none}
+button.off{background:#E3F5C4;color:#14532D}.card button,.card .btn{white-space:normal}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="msg" role="status"></div>
+<script>
+const app=document.getElementById('app'),msg=document.getElementById('msg');
+let data={balance:0,earned:0,used:[],reports:[],ads:[],campaigns:[]};
+try{data=Object.assign(data,JSON.parse(localStorage.getItem('kokalam')))}catch(e){}
+const save=()=>{try{localStorage.setItem('kokalam',JSON.stringify(data));return true}catch(e){return false}};
+let timer;
+function toast(t){msg.textContent=t;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',2500)}
+function el(tag,text,cls,parent=app){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.appendChild(e);return e}
+const card=t=>el('div',t,'card');
+const button=(t,f)=>{el('button',t).onclick=f};
+const input=h=>{const i=el('input');i.placeholder=h;i.setAttribute('aria-label',h);return i};
+const ICON={home:'M4 11l8-7 8 7v9H4z',map:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',scan:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M7 12h10',wallet:'M3 7h18v12H3zM3 7l13-3v3M16 13h2',tree:'M12 21v-7M12 15a6 6 0 01-4-11 5 5 0 018 0 6 6 0 01-4 11z',report:'M4 10v4h4l9 5V5l-9 5zM20 9v6M7 14l2 6',bulb:'M9 18h6M10 21h4M8 14a6 6 0 118 0c-1 1-1 2-1 2H9s0-1-1-2z',info:'M12 11v6M12 7h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0',back:'M15 5l-7 7 7 7'};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+const nav=el('nav','','',document.body);
+const TABS=[['Bosh','home',()=>home()],['Xarita','map',()=>map()],['QR kod','scan',()=>missions()],['Hamyon','wallet',()=>rewards()],['Daraxt','tree',()=>tree()]];
+function active(k){nav.innerHTML='';TABS.forEach(([t,n,f])=>{const b=el('button','','',nav);b.type='button';b.innerHTML=icon(n)+(n==='scan'?'':t);b.setAttribute('aria-label',t);if(n==='scan')b.className='scan';if(n===k)b.setAttribute('aria-current','page');b.onclick=f})}
+function open(title,tab){app.innerHTML='';const top=el('div','','top');const b=el('button','','back',top);b.innerHTML=icon('back');b.setAttribute('aria-label','Bosh sahifa');b.onclick=home;el('h1',title,'',top);active(tab);scrollTo(0,0)}
+const stage=()=>Math.floor(data.earned/30)+1;
+const stageName=()=>['Nihol','Barg','Ko‘chat','Daraxt'][Math.min(stage(),4)-1];
+const stageIcon=()=>['🌱','🌿','🪴','🌳'][Math.min(stage(),4)-1];
+
+function home(){
+ app.innerHTML='';active('home');scrollTo(0,0);
+ const h=el('div','','head'),l=el('div','','',h);el('small','Assalomu alaykum!','',l);el('h1','Ko‘kalam','',l);
+ const c=el('button',`🪙 ${data.balance} tanga`,'coin',h);c.onclick=rewards;
+ const hero=el('button','','hero');hero.innerHTML=`<span><small>Mening daraxtim</small><b>${stage()}-bosqich: ${stageName()}</b><progress max="30" value="${data.earned%30}" aria-label="Daraxt o‘sishi"></progress><small>Yana ${30-data.earned%30} tanga kerak</small></span><span class="emo" aria-hidden="true">${stageIcon()}</span>`;hero.onclick=tree;
+ const g=el('div','','grid');
+ [['Eko-xarita','map','#DBEFFB',map],['Xabar berish','report','#FFE6DA',reports],['Eko-missiyalar','scan','#FFF0C2',missions],['Eko-Zakovat','bulb','#EAE4FA',quiz]].forEach(([t,n,col,f])=>{const b=el('button','','tile',g);b.innerHTML=icon(n)+`<span>${t}</span>`;b.style.background=col;b.onclick=f});
+ el('h2','Loyiha');button('Ko‘kalam haqida',about);
+}
+function map(){
+ open('Eko-xarita','map');el('p','Google Maps’da Termiz bo‘yicha qidiruv ochiladi (internet kerak). Natijalar tekshirilgan Ko‘kalam punktlari emas.');
+ [['Fandomatlarni qidirish','fandomat Termiz'],['Chiqindi punktlarini qidirish','chiqindi qabul qilish Termiz']].forEach(([t,q])=>{
+  const a=el('a',t,'btn');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);a.target='_blank';a.rel='noopener'});
+}
+const MISSIONS=[['KK-DEMO-01','Plastik idishni saralab topshirish',5],['KK-DEMO-02','Universitet hududini tozalash aksiyasi',20],['KK-DEMO-03','Ko‘chat ekish va parvarishlash',30],['KK-DEMO-04','Mahalladagi chiqindi nuqtalarini aniqlash',10]];
+function missions(){
+ open('Eko-missiyalar','scan');el('p','Sinov rejimi: kodlar namunaviy. QR skaner va server tekshiruvi hali yo‘q.');
+ MISSIONS.forEach(([c,n,p])=>card(`${n}\n+${p} tanga\nSinov kodi: ${c}${data.used.includes(c)?'\n✔ Hisoblangan':''}`));
+ el('h2','Kodni tasdiqlash');const i=input('Kodni kiriting');
+ button('Tasdiqlash',()=>{const m=MISSIONS.find(m=>m[0]===i.value.trim().toUpperCase());
+  if(!m)return toast('Kod noto‘g‘ri');
+  if(data.used.includes(m[0]))return toast('Bu kod avval ishlatilgan');
+  data.used.push(m[0]);data.balance+=m[2];data.earned+=m[2];save();missions();toast(`+${m[2]} tanga`)});
+}
+function switcher(inMarket){
+ const g=el('div','','grid');
+ [['🌳 Daraxtim',tree,!inMarket],['♻️ Eko-bozor',()=>market(),inMarket]].forEach(([t,f,on])=>{const b=el('button',t,on?'':'off',g);b.setAttribute('aria-pressed',on);b.onclick=f});
+}
+const CATS=[['tree','🌱 Daraxt va ko‘chat','dona'],['plastic','🧴 Plastik idish','kg'],['metal','🔩 Metall','kg']];
+const KINDS=['Sotaman','Sotib olaman'];
+const som=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' so‘m';
+function select(label,options){el('label',label);const s=el('select');s.setAttribute('aria-label',label);options.forEach(([v,t])=>{el('option',t,'',s).value=v});return s}
+function field(label,hint,mode){el('label',label);const i=input(hint);i.setAttribute('aria-label',label);if(mode)i.inputMode=mode;return i}
+function market(cat='all',kind='all'){
+ open('Eko-bozor','tree');switcher(true);
+ el('p','Ko‘chat, plastik idish va metall oldi-sotdisi. E’lonlar hozircha faqat shu qurilmada ko‘rinadi.');
+ button('+ E’lon berish',()=>adForm());
+ const fc=select('Toifa',[['all','Barcha toifalar'],...CATS.map(c=>[c[0],c[1]])]),fk=select('E’lon turi',[['all','Barcha e’lonlar'],...KINDS.map(k=>[k,k])]);
+ fc.value=cat;fk.value=kind;fc.onchange=fk.onchange=()=>market(fc.value,fk.value);
+ const list=data.ads.filter(a=>(cat==='all'||a.cat===cat)&&(kind==='all'||a.kind===kind));
+ el('h2',`E’lonlar (${list.length})`);
+ if(!list.length)card('Hozircha e’lon yo‘q.');
+ list.forEach(a=>{const c=CATS.find(c=>c[0]===a.cat)||CATS[0],box=card(`${a.kind} · ${c[1]}\n${a.name}\nMiqdor: ${a.qty} ${c[2]}\nNarx: ${som(a.price)} / ${c[2]}\nHudud: ${a.place}\nTelefon: ${a.phone}${a.done?'\n✔ Yopilgan':''}`);
+  if(!a.done){const l=el('a','📞 Qo‘ng‘iroq qilish','btn',box);l.href='tel:'+a.phone.replace(/[^\d+]/g,'')}
+  const row=el('div','','grid',box);
+  const d=el('button',a.done?'Qayta ochish':'Kelishildi','',row);d.onclick=()=>{a.done=!a.done;if(!save()){a.done=!a.done;return toast('Saqlab bo‘lmadi')}market(cat,kind)};
+  const x=el('button','O‘chirish','off',row);x.onclick=()=>{if(!confirm('E’lon o‘chirilsinmi?'))return;const old=data.ads;data.ads=old.filter(o=>o!==a);if(!save()){data.ads=old;return toast('Saqlab bo‘lmadi')}market(cat,kind)}});
+}
+function adForm(){
+ open('Yangi e’lon','tree');
+ const kind=select('E’lon turi',KINDS.map(k=>[k,k])),cat=select('Toifa',CATS.map(c=>[c[0],c[1]]));
+ const name=field('Mahsulot nomi','Masalan: archa ko‘chati'),qty=field('Miqdor (dona)','Miqdor','decimal'),price=field('Bir dona narxi (so‘m)','Narx','numeric');
+ cat.onchange=()=>{const u=CATS.find(c=>c[0]===cat.value)[2];qty.previousSibling.textContent=`Miqdor (${u})`;qty.setAttribute('aria-label',`Miqdor (${u})`);price.previousSibling.textContent=`Bir ${u} narxi (so‘m)`;price.setAttribute('aria-label',`Bir ${u} narxi (so‘m)`)};
+ const place=field('Hudud','Shahar, mahalla'),phone=field('Telefon raqami','+998 …','tel');
+ button('E’lonni saqlash',()=>{
+  const q=Number(qty.value.trim().replace(',','.')),p=Number(price.value.replace(/\s/g,''));
+  if(!name.value.trim()||!place.value.trim())return toast('Nom va hududni yozing');
+  if(!(q>0&&isFinite(q)))return toast('Miqdorni to‘g‘ri yozing');
+  if(cat.value==='tree'&&!Number.isInteger(q))return toast('Ko‘chat soni butun bo‘lsin');
+  if(!(Number.isInteger(p)&&p>0))return toast('Narxni butun sonda yozing');
+  if(phone.value.replace(/\D/g,'').length<9)return toast('Telefon raqamini to‘liq yozing');
+  data.ads.unshift({kind:kind.value,cat:cat.value,name:name.value.trim(),qty:q,price:p,place:place.value.trim(),phone:phone.value.trim(),done:false});
+  if(!save()){data.ads.shift();return toast('Saqlab bo‘lmadi')}
+  market();toast('E’lon saqlandi')});
+}
+function tree(){
+ open('Mening daraxtim','tree');switcher(false);const r=data.earned%30;
+ el('div',stageIcon(),'tree');card(`${stage()}-bosqich: ${stageName()}\n${r} / 30 tanga`);
+ const p=el('progress');p.max=30;p.value=r;p.setAttribute('aria-label','Daraxt o‘sishi');button('Missiya bajarish',missions);
+}
+function walletTabs(inGive){
+ const g=el('div','','grid');
+ [['🪙 Tangalar',rewards,!inGive],['💚 Ehson',donations,inGive]].forEach(([t,f,on])=>{const b=el('button',t,on?'':'off',g);b.setAttribute('aria-pressed',on);b.onclick=f});
+}
+function donations(){
+ open('Ehson','wallet');walletTabs(true);
+ el('p','Hududni tozalash va obodonlashtirish uchun yig‘imlar. Hozircha pul o‘tkazilmaydi: faqat ehson niyati shu qurilmada qayd etiladi.');
+ button('+ Yig‘im ochish',campaignForm);
+ el('h2',`Yig‘imlar (${data.campaigns.length})`);
+ if(!data.campaigns.length)card('Hozircha yig‘im yo‘q.');
+ data.campaigns.forEach(c=>{
+  const total=c.pledges.reduce((a,b)=>a+b,0),box=card(`${c.type}\n${c.name}\nJoy: ${c.place}\n${c.about}\nMaqsad: ${som(c.goal)}\nQayd etilgan niyat: ${som(total)}\n(yig‘ilgan pul emas)`);
+  const p=el('progress','','',box);p.max=c.goal;p.value=Math.min(total,c.goal);p.setAttribute('aria-label','Niyatlar maqsadga nisbatan');
+  const i=el('input','','',box);i.placeholder='Summa (so‘m)';i.inputMode='numeric';i.setAttribute('aria-label','Ehson niyati summasi');
+  const b=el('button','Niyatni qayd etish','',box);b.onclick=()=>{const n=Number(i.value.replace(/\s/g,''));
+   if(!(Number.isSafeInteger(n)&&n>0))return toast('Summani butun sonda yozing');
+   c.pledges.push(n);if(!save()){c.pledges.pop();return toast('Saqlab bo‘lmadi')}donations();toast('Niyat qayd etildi. Pul yechilmadi.')};
+  const x=el('button','Yig‘imni o‘chirish','off',box);x.onclick=()=>{if(!confirm('Yig‘im o‘chirilsinmi?'))return;const old=data.campaigns;data.campaigns=old.filter(o=>o!==c);if(!save()){data.campaigns=old;return toast('Saqlab bo‘lmadi')}donations()};
+ });
+ el('h2','Ekologik partiya');
+ card('O‘zbekiston Ekologik partiyasi haqida ma’lumot bo‘limi.\n\nKo‘kalam partiya bilan hamkorlik qilmaydi. Ilovada partiya uchun pul yoki ehson niyati qabul qilinmaydi. Yuqoridagi yig‘imlar partiyaga tegishli emas.');
+}
+function campaignForm(){
+ open('Yangi yig‘im','wallet');
+ const type=select('Maqsad turi',['Hududni tozalash','Obodonlashtirish','Ko‘chat ekish'].map(t=>[t,t]));
+ const name=field('Yig‘im nomi','Masalan: ariq bo‘yini tozalash'),place=field('Joy','Shahar, mahalla, ko‘cha'),about=field('Pul nimaga sarflanadi','Qisqacha izoh'),goal=field('Kerakli summa (so‘m)','Summa','numeric');
+ button('Yig‘imni saqlash',()=>{const n=Number(goal.value.replace(/\s/g,''));
+  if(!name.value.trim()||!place.value.trim()||!about.value.trim())return toast('Barcha maydonlarni to‘ldiring');
+  if(!(Number.isSafeInteger(n)&&n>0))return toast('Summani butun sonda yozing');
+  data.campaigns.unshift({type:type.value,name:name.value.trim(),place:place.value.trim(),about:about.value.trim(),goal:n,pledges:[]});
+  if(!save()){data.campaigns.shift();return toast('Saqlab bo‘lmadi')}
+  donations();toast('Yig‘im saqlandi')});
+}
+function rewards(){
+ open('Hamyon','wallet');walletTabs(false);card(`Balans: ${data.balance} tanga`).classList.add('balance');el('h2','Mukofotlar');el('p','Mukofotlar hamkorlar bilan kelishuvdan so‘ng faollashadi.');
+ [['Kanselyariya chegirmasi',20],['Kitob chegirmasi',40]].forEach(([n,p])=>button(`${n} — ${p} tanga`,()=>{
+  if(data.balance<p)return toast('Tanga yetarli emas');
+  if(!confirm(p+' tanga sarflansinmi? Chegirma hali faol emas.'))return;
+  data.balance-=p;save();rewards();toast('Tanga sarflandi. Chegirma hali faol emas.')}));
+}
+function reports(){
+ open('Xabar berish','');el('p','Xabar faqat shu brauzerda saqlanadi. U hech qayerga yuborilmaydi va davlat organiga rasmiy murojaat emas.');
+ el('label','1. Muammo turi');const s=el('select');s.setAttribute('aria-label','Muammo turi');['Chiqindi uyumi','Buzilgan ko‘cha chirog‘i','Yo‘ldagi chuqur','Suv oqishi','Shikastlangan daraxt','Noqonuniy chiqindi tashlash'].forEach(t=>el('option',t,'',s));
+ el('label','2. Surat (ixtiyoriy)');const f=el('input');f.type='file';f.accept='image/*';f.setAttribute('aria-label','Surat tanlash');const pv=el('div');let photo='',loading=false;
+ f.onchange=()=>{photo='';pv.innerHTML='';if(!f.files[0])return;loading=true;const u=URL.createObjectURL(f.files[0]),im=new Image();
+  im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.7);el('img','','',pv).src=photo;loading=false;URL.revokeObjectURL(u)};
+  im.onerror=()=>{loading=false;toast('Suratni o‘qib bo‘lmadi')};im.src=u};
+ el('label','3. Manzil va izoh');const a=input('Manzil'),n=input('Izoh');
+ button('Xabarni saqlash',()=>{if(loading)return toast('Surat tayyorlanmoqda');if(!a.value.trim())return toast('Manzilni yozing');
+  data.reports.unshift({text:`${s.value}\n${a.value.trim()}\n${n.value.trim()}\nHolat: Brauzerda saqlangan`,photo});
+  if(!save()){data.reports.shift();return toast('Saqlab bo‘lmadi: brauzer xotirasi to‘lgan yoki yopiq')}
+  reports();toast('Saqlandi')});
+ data.reports.forEach(r=>{const o=typeof r==='string'?{text:r}:r,c=card(o.text);if(o.photo){const i=el('img','','',c);i.src=o.photo;i.alt='Xabar surati'}});
+}
+function quiz(){
+ open('Eko-Zakovat','');
+ [['Qaysi biri qayta ishlanadigan idish?',['Alyuminiy banka','Ovqat qoldig‘i','Quruq barg'],0],['Suvni tejashning to‘g‘ri usuli qaysi?',['Jo‘mrakni ochiq qoldirish','Oqayotgan jo‘mrakni tuzatish','Kunduzi asfaltga suv sepish'],1]]
+ .forEach(([q,as,c])=>{card(q);as.forEach((t,i)=>button(t,()=>toast(i===c?'To‘g‘ri! 👏':'Noto‘g‘ri, yana urinib ko‘ring')))});
+}
+function about(){
+ open('Loyiha haqida','');
+ card('Ko‘kalam — aqlli shahar va ekologik mahalla platformasi.\n\nMaqsad: chiqindini saralashni ommalashtirish va mahallalar ekologik holatini yaxshilash.\n\nPilot rejasi: Termizda universitet va bitta mahalla.\n\nSinov maqsadlari (hali bajarilmagan): 100+ foydalanuvchi, 3 tadbir, 200 idish, 50 ko‘chat, 30 xabar, 3 hamkor do‘kon, 40+ qayta foydalanuvchi.');
+}
+home();
+</script>
+</body>
+</html>
